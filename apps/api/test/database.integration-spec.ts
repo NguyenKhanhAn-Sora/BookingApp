@@ -1,6 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Period, Prisma, PrismaClient } from '@prisma/client';
+import { seedTestDatabase } from './db-test.utils';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 if (!databaseUrl) {
@@ -10,18 +10,6 @@ if (!databaseUrl) {
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
-
-function runSeed() {
-  execFileSync(process.execPath, ['-r', 'ts-node/register', 'prisma/seed.ts'], {
-    cwd: process.cwd(),
-    env: {
-      ...process.env,
-      DATABASE_URL: databaseUrl,
-      TS_NODE_PROJECT: 'tsconfig.seed.json',
-    },
-    stdio: 'pipe',
-  });
-}
 
 describe('booking database', () => {
   const leadIds: string[] = [];
@@ -38,7 +26,7 @@ describe('booking database', () => {
   });
 
   it('seeds exactly the nine requested slots', async () => {
-    runSeed();
+    seedTestDatabase();
     const slots = await prisma.slot.findMany({
       orderBy: { startTime: 'asc' },
       select: { startTime: true, period: true },
@@ -92,7 +80,7 @@ describe('booking database', () => {
     const original = await prisma.booking.findUniqueOrThrow({
       where: { slotId: slot.id },
     });
-    runSeed();
+    seedTestDatabase();
     const afterSeed = await prisma.booking.findUniqueOrThrow({
       where: { slotId: slot.id },
     });

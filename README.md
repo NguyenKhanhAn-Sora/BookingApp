@@ -47,6 +47,42 @@ npm run dev:api
 
 API mặc định dùng cổng `3002`; có thể đổi qua biến `PORT` trong `.env`. Khi khởi động, API kiểm tra cấu hình và kết nối PostgreSQL; nếu kết nối thất bại, API sẽ không khởi động. Kiểm tra API tại http://localhost:3002/health: `{"status":"ok"}`. Endpoint này xác nhận API đang chạy, không kiểm tra lại database ở mỗi request. CORS cho phép `http://localhost:3000` và `http://localhost:3001`.
 
+## API
+
+| Phương thức | Đường dẫn | Mô tả |
+| --- | --- | --- |
+| `POST` | `/leads` | Tạo lead, trả về lead đã lưu (`201`). |
+| `GET` | `/leads` | Danh sách lead, mới nhất trước. |
+| `GET` | `/slots` | Chín slot theo giờ, mỗi slot có `booking: null` hoặc thông tin booking và lead. |
+| `POST` | `/bookings` | Tạo booking (`201`), trả `404` nếu lead hoặc slot không tồn tại, `409` nếu slot đã được đặt. |
+
+Ví dụ body tạo lead:
+
+```json
+{ "name": "Nguyen An", "phone": "0901234567", "preferredPeriod": "MORNING" }
+```
+
+`preferredPeriod` là `MORNING`, `AFTERNOON` hoặc `EVENING`. Tên bắt buộc, tối đa 100 ký tự; số điện thoại gồm 9–15 chữ số, có thể bắt đầu bằng `+`. Body tạo booking dùng UUID nhận từ các API trên:
+
+```json
+{ "leadId": "<lead-uuid>", "slotId": "<slot-uuid>" }
+```
+
+Mỗi phần tử trong `GET /slots` có dạng:
+
+```json
+{
+  "id": "<slot-uuid>",
+  "startTime": "09:30",
+  "period": "MORNING",
+  "booking": { "id": "<booking-uuid>", "lead": { "id": "<lead-uuid>", "name": "Nguyen An" } }
+}
+```
+
+Với slot còn trống, `booking` là `null`.
+
+Body không hợp lệ hoặc chứa trường không hỗ trợ trả `400`. Khi booking bị `409`, gọi lại `GET /slots` để cập nhật giờ trống và cho phép chọn giờ khác. Kiểm tra duy nhất thực hiện ở database, không phụ thuộc vào trạng thái giao diện.
+
 Kiểm tra kiểu và build production:
 
 ```bash
@@ -78,4 +114,4 @@ Bài tập có một phòng trong một ngày cố định nên database không 
 
 ## Phạm vi hiện tại
 
-Backend đã có schema, migration, seed và health check; chưa có API lead/booking. Form chỉ mô phỏng thao tác gửi; thông tin không được lưu hay chuyển sang ứng dụng đặt phòng. Ứng dụng đặt phòng dùng danh sách lead mẫu và lưu lịch mẫu trong localStorage của trình duyệt; nút làm mới trên phần lịch xóa các lịch mẫu đã đặt. Dữ liệu không được đồng bộ giữa thiết bị và không đảm bảo an toàn khi đặt đồng thời. Việc truyền lead và xử lý xung đột qua API sẽ được thực hiện sau.
+Backend đã có API lead và booking, nhưng hai frontend chưa kết nối API. Form chỉ mô phỏng thao tác gửi; thông tin không được lưu hay chuyển sang ứng dụng đặt phòng. Ứng dụng đặt phòng dùng danh sách lead mẫu và lưu lịch mẫu trong localStorage của trình duyệt; nút làm mới trên phần lịch xóa các lịch mẫu đã đặt. Dữ liệu frontend chưa được đồng bộ giữa thiết bị và không đảm bảo an toàn khi đặt đồng thời.
