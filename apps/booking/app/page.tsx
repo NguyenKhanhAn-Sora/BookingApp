@@ -94,16 +94,16 @@ export default function BookingPage() {
   return (
     <div className="dashboard-page">
       <aside className="sidebar">
-        <a className="brand" href="#" aria-label="Khoảng - Trang quản lý"><span className="brand-mark"><Flower2 size={21} strokeWidth={1.6} /></span>khoảng<span className="brand-dot">.</span></a>
+        <a className="brand" href="#" aria-label="Bookly - Trang quản lý"><span className="brand-mark"><Flower2 size={21} strokeWidth={1.6} /></span>Bookly</a>
         <span className="sidebar-label">KHÔNG GIAN QUẢN LÝ</span>
         <nav aria-label="Điều hướng"><a className="nav-active" href="#tong-quan"><LayoutGrid size={18} /> Tổng quan <ChevronRight size={15} /></a><a href="#khach-hang"><Users size={18} /> Khách hàng</a><a href="#lich-hen"><CalendarDays size={18} /> Lịch hẹn</a></nav>
         <div className="sidebar-bottom"><div className="sidebar-note-icon"><Sparkles size={19} /></div><strong>Mỗi cuộc hẹn,<br />một sự quan tâm.</strong><p>Một trải nghiệm tốt bắt đầu từ những điều nhỏ nhất.</p></div>
-        <div className="sidebar-profile"><span className="avatar">K</span><span><strong>Khoảng Studio</strong><small>Không gian quản lý</small></span><span className="profile-dots">···</span></div>
+        <div className="sidebar-profile"><span className="avatar">B</span><span><strong>Bookly</strong><small>Không gian quản lý</small></span><span className="profile-dots">···</span></div>
       </aside>
       <div className="dashboard-content" id="tong-quan">
-        <header className="dashboard-header"><span>Không gian quản lý <ChevronRight size={14} /> <strong>Tổng quan</strong></span><div><span className="preview-pill"><span className="status-dot" /> CHẾ ĐỘ XEM TRƯỚC</span><span className="avatar avatar-small">K</span></div></header>
+        <header className="dashboard-header"><span>Không gian quản lý <ChevronRight size={14} /> <strong>Tổng quan</strong></span><div><span className="preview-pill"><span className="status-dot" /> CHẾ ĐỘ XEM TRƯỚC</span><span className="avatar avatar-small">B</span></div></header>
         <main className="dashboard-main">
-          <div className="dashboard-title"><div><div className="eyebrow"><span className="eyebrow-line" /> KHÔNG GIAN CỦA BẠN</div><h1>Xin chào, <em>Khoảng!</em> <span>✳</span></h1><p>Cùng chuẩn bị cho những cuộc gặp gỡ thật ý nghĩa nhé.</p></div><div className="date-badge"><CalendarDays size={18} /><span><small>LỊCH DEMO</small><strong>Một ngày cố định</strong></span></div></div>
+          <div className="dashboard-title"><div><div className="eyebrow"><span className="eyebrow-line" /> KHÔNG GIAN CỦA BẠN</div><h1>Xin chào, <em>Bookly!</em> <span>✳</span></h1><p>Cùng chuẩn bị cho những cuộc gặp gỡ thật ý nghĩa nhé.</p></div><div className="date-badge"><CalendarDays size={18} /><span><small>LỊCH DEMO</small><strong>Một ngày cố định</strong></span></div></div>
           <div className="preview-banner"><Info size={17} /><span><strong>Dữ liệu mẫu:</strong> Hai ứng dụng chưa kết nối. Lịch đặt chỉ được lưu trên trình duyệt này, không đảm bảo chống đặt trùng.</span></div>
           <section className="stats-grid" aria-label="Tổng quan lịch hẹn">
             <div className="stat-card"><div className="stat-top"><span>KHÁCH HÀNG MẪU</span><span className="stat-icon peach"><Users size={18} /></span></div><div className="stat-value">{leads.length.toString().padStart(2, "0")} <small>khách hàng</small></div><p>Đang chờ được liên hệ <ArrowDownRight size={14} /></p></div>
@@ -142,7 +142,7 @@ export default function BookingPage() {
             </section>
           </div>
           {notice && <div className={`toast ${notice.kind}`} role="status">{notice.kind === "success" ? <CheckCircle2 size={18} /> : <Info size={18} />}<span>{notice.message}</span><button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo"><X size={16} /></button></div>}
-          <footer className="dashboard-footer"><span>© KHOẢNG. MỘT CHÚT BÌNH YÊN MỖI NGÀY.</span><span>MADE WITH CARE <span className="orange-star">✳</span></span></footer>
+          <footer className="dashboard-footer"><span>© BOOKLY. MỘT CHÚT BÌNH YÊN MỖI NGÀY.</span><span>MADE WITH CARE <span className="orange-star">✳</span></span></footer>
         </main>
       </div>
     </div>

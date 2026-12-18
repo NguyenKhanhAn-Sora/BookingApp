@@ -3,13 +3,15 @@
   "private": true,
   "workspaces": [
     "apps/lead-form",
-    "apps/booking"
+    "apps/booking",
+    "apps/api"
   ],
   "scripts": {
     "dev:lead": "npm run dev -w @booking/lead-form",
     "dev:booking": "npm run dev -w @booking/booking",
-    "build": "npm run build -w @booking/lead-form && npm run build -w @booking/booking",
-    "typecheck": "npm run typecheck -w @booking/lead-form && npm run typecheck -w @booking/booking"
+    "dev:api": "npm run start:dev -w @booking/api",
+    "build": "npm run build -w @booking/lead-form && npm run build -w @booking/booking && npm run build -w @booking/api",
+    "typecheck": "npm run typecheck -w @booking/lead-form && npm run typecheck -w @booking/booking && npm run typecheck -w @booking/api"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

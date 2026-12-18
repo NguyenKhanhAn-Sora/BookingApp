@@ -33,7 +33,7 @@ export default function LeadFormPage() {
   return (
     <div className="lead-page">
       <header className="site-header lead-header">
-        <a className="brand" href="#" aria-label="Khoảng - Trang chủ"><span className="brand-mark"><Flower2 size={21} strokeWidth={1.6} /></span>khoảng<span className="brand-dot">.</span></a>
+        <a className="brand" href="#" aria-label="Bookly - Trang chủ"><span className="brand-mark"><Flower2 size={21} strokeWidth={1.6} /></span>Bookly</a>
         <span className="header-note"><span className="status-dot" /> Một chút thời gian dành cho bạn</span>
       </header>
 
@@ -44,7 +44,7 @@ export default function LeadFormPage() {
           <p>Đôi khi, điều bạn cần chỉ là một khoảng thời gian cho riêng mình. Để lại thông tin, chúng mình sẽ giúp bạn sắp xếp một cuộc hẹn thật vừa vặn.</p>
           <a className="text-link" href="#dang-ky">Bắt đầu đặt lịch <span><ArrowDown size={16} /></span></a>
           <div className="intro-decoration" aria-hidden="true"><Flower2 strokeWidth={0.45} /></div>
-          <div className="intro-bottom"><span>ĐƯỢC CHĂM CHÚT BỞI KHOẢNG</span><span>✳</span><span>HẸN GẶP BẠN SỚM</span></div>
+          <div className="intro-bottom"><span>ĐƯỢC CHĂM CHÚT BỞI BOOKLY</span><span>✳</span><span>HẸN GẶP BẠN SỚM</span></div>
         </section>
 
         <section className="form-section" id="dang-ky" aria-labelledby="form-title">
@@ -89,7 +89,7 @@ export default function LeadFormPage() {
           <div className="form-section-footer"><span><Clock3 size={15} /> MỖI CUỘC HẸN DÀI 30 PHÚT</span><span>MADE WITH CARE <span className="orange-star">✳</span></span></div>
         </section>
       </main>
-      <footer className="lead-footer"><span>© KHOẢNG. MỘT CHÚT BÌNH YÊN MỖI NGÀY.</span><span>HẸN GẶP BẠN TẠI KHOẢNG <span className="orange-star">✳</span></span></footer>
+      <footer className="lead-footer"><span>© BOOKLY. MỘT CHÚT BÌNH YÊN MỖI NGÀY.</span><span>HẸN GẶP BẠN TẠI BOOKLY <span className="orange-star">✳</span></span></footer>
     </div>
   );
 }

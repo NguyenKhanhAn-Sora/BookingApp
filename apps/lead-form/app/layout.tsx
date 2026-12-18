@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "../../../styles/global.css";
 
 export const metadata: Metadata = {
-  title: "Đăng ký lịch hẹn | Khoảng",
+  title: "Đăng ký lịch hẹn | Bookly",
   description: "Để lại thông tin để được tư vấn đặt lịch.",
 };
 
