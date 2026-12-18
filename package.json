@@ -1,0 +1,26 @@
+{
+  "name": "booking-homework",
+  "private": true,
+  "workspaces": [
+    "apps/lead-form",
+    "apps/booking"
+  ],
+  "scripts": {
+    "dev:lead": "npm run dev -w @booking/lead-form",
+    "dev:booking": "npm run dev -w @booking/booking",
+    "build": "npm run build -w @booking/lead-form && npm run build -w @booking/booking",
+    "typecheck": "npm run typecheck -w @booking/lead-form && npm run typecheck -w @booking/booking"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.3"
+  }
+}
