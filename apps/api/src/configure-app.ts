@@ -1,4 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { validationException } from './validation-errors';
+import { HttpExceptionFilter } from './http-exception.filter';
 
 export function configureApp(app: INestApplication) {
   app.enableCors({
@@ -9,6 +11,8 @@ export function configureApp(app: INestApplication) {
       transform: true,
       whitelist: true,
       forbidNonWhitelisted: true,
+      exceptionFactory: validationException,
     }),
   );
+  app.useGlobalFilters(new HttpExceptionFilter());
 }

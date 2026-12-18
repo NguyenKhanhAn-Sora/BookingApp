@@ -140,8 +140,8 @@ describe('booking API with PostgreSQL', () => {
     const conflict = responses.find((response) => response.status === 409);
     expect(conflict?.body).toEqual({
       statusCode: 409,
-      message: 'Slot is already booked.',
-      error: 'Conflict',
+      message: 'Khung giờ này đã được đặt. Vui lòng chọn giờ khác.',
+      error: 'Xung đột',
     });
     const success = responses.find((response) => response.status === 201);
     if (!success) throw new Error('Expected one successful booking.');

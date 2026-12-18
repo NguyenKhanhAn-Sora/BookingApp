@@ -23,8 +23,8 @@ export class BookingsService {
       }),
     ]);
 
-    if (!lead) throw new NotFoundException('Lead not found.');
-    if (!slot) throw new NotFoundException('Slot not found.');
+    if (!lead) throw new NotFoundException('Khách hàng không còn tồn tại.');
+    if (!slot) throw new NotFoundException('Khung giờ không còn tồn tại.');
 
     try {
       return await this.prisma.booking.create({ data: { leadId, slotId } });
@@ -34,10 +34,14 @@ export class BookingsService {
           error.code === 'P2002' &&
           (await this.prisma.booking.findUnique({ where: { slotId } }))
         ) {
-          throw new ConflictException('Slot is already booked.');
+          throw new ConflictException(
+            'Khung giờ này đã được đặt. Vui lòng chọn giờ khác.',
+          );
         }
         if (error.code === 'P2003') {
-          throw new NotFoundException('Lead or slot no longer exists.');
+          throw new NotFoundException(
+            'Khách hàng hoặc khung giờ không còn tồn tại.',
+          );
         }
       }
       throw error;

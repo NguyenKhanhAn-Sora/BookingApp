@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
@@ -45,6 +45,57 @@ describe('AppController (e2e)', () => {
       .set('Origin', 'http://localhost:4000')
       .expect(200);
     expect(response.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('returns all validation errors in Vietnamese', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/leads')
+      .send({
+        name: '',
+        phone: 'invalid',
+        preferredPeriod: 'invalid',
+        extra: true,
+      })
+      .expect(400);
+    expect(response.body).toEqual({
+      statusCode: 400,
+      message: expect.arrayContaining([
+        'Họ tên không hợp lệ (tối đa 100 ký tự).',
+        'Số điện thoại phải có 9–15 chữ số, có thể bắt đầu bằng dấu +.',
+        'Vui lòng chọn buổi mong muốn.',
+        'Dữ liệu chứa trường không được hỗ trợ.',
+      ]) as string[],
+      error: 'Dữ liệu không hợp lệ',
+    });
+  });
+
+  it('returns a Vietnamese message for malformed JSON', async () => {
+    await request(app.getHttpServer())
+      .post('/leads')
+      .set('Content-Type', 'application/json')
+      .send('{')
+      .expect(400)
+      .expect({
+        statusCode: 400,
+        message: 'Dữ liệu gửi đi không hợp lệ. Vui lòng kiểm tra lại.',
+        error: 'Dữ liệu không hợp lệ',
+      });
+  });
+
+  it('logs unexpected errors and returns a safe Vietnamese message', async () => {
+    const log = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => {});
+    try {
+      await request(app.getHttpServer()).get('/leads').expect(500).expect({
+        statusCode: 500,
+        message: 'Hệ thống đang gặp lỗi. Vui lòng thử lại sau.',
+        error: 'Lỗi máy chủ',
+      });
+      expect(log).toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
   });
 
   afterEach(async () => {

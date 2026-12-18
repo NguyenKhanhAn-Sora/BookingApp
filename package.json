@@ -10,6 +10,7 @@
     "dev:lead": "npm run dev -w @booking/lead-form",
     "dev:booking": "npm run dev -w @booking/booking",
     "dev:api": "npm run start:dev -w @booking/api",
+    "test:frontend": "jest --config shared/jest.config.cjs --runInBand",
     "build": "npm run build -w @booking/lead-form && npm run build -w @booking/booking && npm run build -w @booking/api",
     "typecheck": "npm run typecheck -w @booking/lead-form && npm run typecheck -w @booking/booking && npm run typecheck -w @booking/api"
   },
@@ -21,8 +22,11 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@types/jest": "^30.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "jest": "^30.0.0",
+    "ts-jest": "^29.2.5",
     "typescript": "^5.9.3"
   }
 }

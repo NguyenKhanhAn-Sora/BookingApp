@@ -47,12 +47,15 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .small-icon { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 50%; color: #bd8f6c; background: #faf2e9; }
 .form-card h2 { margin: 19px 0 7px; font-family: "DM Serif Display", Georgia, serif; font-size: 31px; font-weight: 400; letter-spacing: -.5px; }
 .card-description { margin: 0 0 19px; color: #969d92; font-size: 12px; }
-.demo-notice { margin-bottom: 18px; padding: 10px 12px; border-radius: 3px; color: #887b61; background: #f9f6ec; font-size: 11px; line-height: 1.5; }
 .field-label { display: block; margin: 0 0 8px; color: #59665c; font-size: 11px; font-weight: 700; }
 .field-label > span { color: #d89770; }
 .form-card input:not([type="radio"]) { width: 100%; height: 45px; margin-bottom: 20px; padding: 0 14px; border: 1px solid #e5e9e1; border-radius: 3px; color: #34443a; background: #fff; font-size: 12px; }
 .form-card input::placeholder { color: #b9bdb5; }
 .form-card input:not([type="radio"]):focus { border-color: #8ca38e; outline: 2px solid #e2ebe1; }
+.form-card input[aria-invalid="true"] { border-color: #c47d68; }
+.field-error { margin: -13px 0 16px; color: #a34f3c; font-size: 11px; line-height: 1.5; }
+.period-error { margin: 8px 0 0; }
+.form-error { margin: 0 0 16px; padding: 11px 12px; border: 1px solid #efdace; border-radius: 3px; color: #98513e; background: #fff8f4; font-size: 11px; line-height: 1.6; }
 .period-fieldset { min-width: 0; margin: 1px 0 22px; padding: 0; border: 0; }
 .period-fieldset legend { margin-bottom: 10px; }
 .period-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
@@ -65,6 +68,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .period-check { position: absolute; top: 6px; right: 6px; display: grid; width: 15px; height: 15px; place-items: center; border-radius: 50%; color: #fff; background: #78927d; }
 .button-primary { display: flex; width: 100%; height: 47px; align-items: center; justify-content: center; gap: 13px; border: 0; border-radius: 3px; color: white; background: #526e5c; font-size: 12px; font-weight: 700; transition: background .2s; }
 .button-primary:hover { background: #405c49; }
+.button-primary:disabled { opacity: .65; }
 .form-footnote { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 18px 0 0; color: #a5ada2; font-size: 10px; }
 .form-footnote svg { color: #a7bba7; }
 .success-panel { padding: 32px 0 8px; }
@@ -111,8 +115,6 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .date-badge small, .date-badge strong { display: block; white-space: nowrap; }
 .date-badge small { margin-bottom: 3px; color: #a4ada2; font-size: 8px; font-weight: 700; letter-spacing: .7px; }
 .date-badge strong { color: #6a796d; font-size: 10px; }
-.preview-banner { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; padding: 11px 14px; border: 1px solid #eee8d8; border-radius: 4px; color: #938265; background: #fbf8ef; font-size: 11px; line-height: 1.5; }
-.preview-banner svg { flex: 0 0 auto; }
 .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
 .stat-card { min-width: 0; padding: 18px 20px; border: 1px solid #ebede6; border-radius: 5px; background: #fff; }
 .stat-top { display: flex; align-items: center; justify-content: space-between; color: #a2aaa0; font-size: 9px; font-weight: 700; letter-spacing: .8px; }
@@ -135,6 +137,10 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .panel-heading-icon, .reset-button { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border: 1px solid #e9ede6; border-radius: 4px; color: #94a394; background: #fff; }
 .reset-button:hover { color: #54745a; background: #f5f8f3; }
 .lead-list { padding: 0 13px; }
+.panel-state { margin: 0; padding: 18px 10px; color: #7e8a7e; font-size: 11px; line-height: 1.6; }
+.panel-error { margin: 4px 0 12px; padding: 12px; border: 1px solid #efdace; border-radius: 3px; color: #98513e; background: #fff8f4; font-size: 11px; line-height: 1.6; }
+.panel-error p { margin: 0 0 8px; }
+.panel-error button { padding: 0; border: 0; color: #784c3d; background: none; font-weight: 700; text-decoration: underline; }
 .lead-row { display: flex; width: 100%; align-items: center; gap: 11px; padding: 14px 10px; border: 1px solid transparent; border-bottom-color: #f0f1ec; border-radius: 4px; text-align: left; background: transparent; }
 .lead-row:hover { background: #f8faf6; }
 .lead-row.lead-selected { border-color: #dae8d9; background: #f4f8f2; }

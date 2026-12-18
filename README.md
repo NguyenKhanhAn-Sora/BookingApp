@@ -14,12 +14,12 @@ Cần Node.js 20.19+, 22.12+ hoặc 24+; npm; và PostgreSQL chạy trên máy. 
 npm install
 ```
 
-Chuẩn bị một database PostgreSQL riêng cho Bookly. Sao chép `apps/api/.env.example` thành `apps/api/.env` và điền thông tin kết nối của bạn vào `DATABASE_URL` (mã hóa các ký tự đặc biệt trong tên người dùng và mật khẩu theo chuẩn URL). Không chia sẻ hoặc commit file `.env`.
+Chuẩn bị một database PostgreSQL riêng cho Bookly. Nếu chưa có `apps/api/.env`, sao chép từ `apps/api/.env.example`, rồi điền thông tin kết nối vào `DATABASE_URL` (mã hóa các ký tự đặc biệt trong tên người dùng và mật khẩu theo chuẩn URL). Không chia sẻ hoặc commit file `.env`.
 
 Trên PowerShell:
 
 ```powershell
-Copy-Item apps\api\.env.example apps\api\.env
+if (-not (Test-Path apps\api\.env)) { Copy-Item apps\api\.env.example apps\api\.env }
 ```
 
 Sau khi chỉnh `.env`, áp dụng migration và tạo 9 khung giờ:
@@ -45,7 +45,9 @@ npm run dev:booking
 npm run dev:api
 ```
 
-API mặc định dùng cổng `3002`; có thể đổi qua biến `PORT` trong `.env`. Khi khởi động, API kiểm tra cấu hình và kết nối PostgreSQL; nếu kết nối thất bại, API sẽ không khởi động. Kiểm tra API tại http://localhost:3002/health: `{"status":"ok"}`. Endpoint này xác nhận API đang chạy, không kiểm tra lại database ở mỗi request. CORS cho phép `http://localhost:3000` và `http://localhost:3001`.
+API mặc định dùng cổng `3002`; có thể đổi qua biến `PORT` trong `.env`. Hai frontend mặc định gọi `http://localhost:3002`. Nếu đổi địa chỉ API, cấu hình `NEXT_PUBLIC_API_BASE_URL` trong `.env.local` của **cả hai** frontend (xem các file `.env.example`), rồi khởi động lại frontend hoặc build lại. Địa chỉ này được trình duyệt sử dụng, không chứa mật khẩu.
+
+Khi khởi động, API kiểm tra cấu hình và kết nối PostgreSQL; nếu kết nối thất bại, API sẽ không khởi động. Kiểm tra API tại http://localhost:3002/health: `{"status":"ok"}`. Endpoint này xác nhận API đang chạy, không kiểm tra lại database ở mỗi request. CORS cho phép `http://localhost:3000` và `http://localhost:3001`.
 
 ## API
 
@@ -81,7 +83,9 @@ Mỗi phần tử trong `GET /slots` có dạng:
 
 Với slot còn trống, `booking` là `null`.
 
-Body không hợp lệ hoặc chứa trường không hỗ trợ trả `400`. Khi booking bị `409`, gọi lại `GET /slots` để cập nhật giờ trống và cho phép chọn giờ khác. Kiểm tra duy nhất thực hiện ở database, không phụ thuộc vào trạng thái giao diện.
+Body không hợp lệ hoặc chứa trường không hỗ trợ trả `400` và danh sách lỗi tiếng Việt. Khi booking bị `409`, giao diện tải lại slot và giữ khách hàng đang chọn để nhân viên chọn giờ khác. Kiểm tra duy nhất thực hiện ở database, không phụ thuộc vào trạng thái giao diện. Danh sách khách hàng tự làm mới mỗi 15 giây và có nút làm mới thủ công; khung giờ có nút làm mới riêng.
+
+Nếu mất kết nối hoặc hết thời gian chờ khi gửi thông tin/đặt phòng, kết quả có thể đã được lưu dù trình duyệt không nhận được phản hồi. Giao diện sẽ cảnh báo và yêu cầu kiểm tra trước khi thử lại, tránh gửi trùng.
 
 Kiểm tra kiểu và build production:
 
@@ -95,6 +99,7 @@ Chạy kiểm thử backend:
 ```bash
 npm run test -w @booking/api -- --runInBand
 npm run test:e2e -w @booking/api -- --runInBand
+npm run test:frontend
 ```
 
 Kiểm thử database cần một PostgreSQL database **riêng, trống và dành cho test**. Mở một terminal PowerShell riêng, thay URL mẫu bằng thông tin database test, rồi chạy:
@@ -114,4 +119,4 @@ Bài tập có một phòng trong một ngày cố định nên database không 
 
 ## Phạm vi hiện tại
 
-Backend đã có API lead và booking, nhưng hai frontend chưa kết nối API. Form chỉ mô phỏng thao tác gửi; thông tin không được lưu hay chuyển sang ứng dụng đặt phòng. Ứng dụng đặt phòng dùng danh sách lead mẫu và lưu lịch mẫu trong localStorage của trình duyệt; nút làm mới trên phần lịch xóa các lịch mẫu đã đặt. Dữ liệu frontend chưa được đồng bộ giữa thiết bị và không đảm bảo an toàn khi đặt đồng thời.
+Hai frontend đã kết nối API và dùng dữ liệu PostgreSQL. Không có dữ liệu mẫu trong giao diện; cần chạy migration và seed trước khi sử dụng.
