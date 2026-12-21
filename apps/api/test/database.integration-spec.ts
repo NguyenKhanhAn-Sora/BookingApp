@@ -91,4 +91,128 @@ describe('booking database', () => {
     expect(afterSeed).toEqual(original);
     expect(await prisma.slot.count()).toBe(9);
   });
+
+  it('prevents simultaneous bookings when both transactions see an empty slot', async () => {
+    seedTestDatabase();
+    const slot = await prisma.slot.findUniqueOrThrow({
+      where: { startTime: '14:30' },
+    });
+    const firstLead = await prisma.lead.create({
+      data: {
+        name: 'Concurrent first',
+        phone: '0900000021',
+        preferredPeriod: Period.AFTERNOON,
+      },
+    });
+    leadIds.push(firstLead.id);
+    const secondLead = await prisma.lead.create({
+      data: {
+        name: 'Concurrent second',
+        phone: '0900000022',
+        preferredPeriod: Period.AFTERNOON,
+      },
+    });
+    leadIds.push(secondLead.id);
+
+    let releaseFirst!: () => void;
+    let markFirstInserted!: (pid: number) => void;
+    let markSecondRead!: (pid: number) => void;
+    const waitForRelease = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    const firstInserted = new Promise<number>((resolve) => {
+      markFirstInserted = resolve;
+    });
+    const secondRead = new Promise<number>((resolve) => {
+      markSecondRead = resolve;
+    });
+
+    const first = prisma
+      .$transaction(
+        async (transaction) => {
+          expect(
+            await transaction.booking.findUnique({
+              where: { slotId: slot.id },
+            }),
+          ).toBeNull();
+          const [connection] = await transaction.$queryRaw<
+            { pid: number }[]
+          >`SELECT pg_backend_pid() AS pid`;
+          await transaction.booking.create({
+            data: { leadId: firstLead.id, slotId: slot.id },
+          });
+          markFirstInserted(connection.pid);
+          await waitForRelease;
+        },
+        { timeout: 15000 },
+      )
+      .then(
+        () => null,
+        (error: unknown) => error,
+      );
+
+    const firstPid = await Promise.race([
+      firstInserted,
+      first.then((error: unknown) => {
+        throw error instanceof Error
+          ? error
+          : new Error('First transaction ended unexpectedly.');
+      }),
+    ]);
+    const second = prisma
+      .$transaction(
+        async (transaction) => {
+          expect(
+            await transaction.booking.findUnique({
+              where: { slotId: slot.id },
+            }),
+          ).toBeNull();
+          const [connection] = await transaction.$queryRaw<
+            { pid: number }[]
+          >`SELECT pg_backend_pid() AS pid`;
+          markSecondRead(connection.pid);
+          await transaction.booking.create({
+            data: { leadId: secondLead.id, slotId: slot.id },
+          });
+        },
+        { timeout: 15000 },
+      )
+      .then(
+        () => null,
+        (error: unknown) => error,
+      );
+
+    let blocked = false;
+    try {
+      const pid = await Promise.race([
+        secondRead,
+        second.then((error: unknown) => {
+          throw error instanceof Error
+            ? error
+            : new Error('Second transaction ended unexpectedly.');
+        }),
+      ]);
+      const deadline = Date.now() + 5000;
+      while (!blocked && Date.now() < deadline) {
+        const [status] = await prisma.$queryRaw<
+          { blocked: boolean }[]
+        >`SELECT ${firstPid} = ANY(pg_blocking_pids(${pid})) AS blocked`;
+        blocked = status.blocked;
+        if (!blocked) await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+    } finally {
+      releaseFirst();
+    }
+
+    const [firstResult, secondError] = await Promise.all([first, second]);
+    expect(blocked).toBe(true);
+    expect(firstResult).toBeNull();
+    expect(secondError).toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
+    expect((secondError as Prisma.PrismaClientKnownRequestError).code).toBe(
+      'P2002',
+    );
+    expect(
+      await prisma.booking.findMany({ where: { slotId: slot.id } }),
+    ).toMatchObject([{ leadId: firstLead.id, slotId: slot.id }]);
+  }, 20000);
 });
