@@ -85,6 +85,8 @@ Mỗi phần tử trong `GET /slots` có dạng:
 
 Với slot còn trống, `booking` là `null`.
 
+Trang quản lý đánh dấu buổi khách mong muốn và yêu cầu nhân viên xác nhận khi chọn giờ thuộc buổi khác. Đây là cảnh báo trên giao diện; API vẫn cho phép đặt lịch khác buổi mong muốn.
+
 Body không hợp lệ hoặc chứa trường không hỗ trợ trả `400` và danh sách lỗi tiếng Việt. Khi booking bị `409`, giao diện tải lại slot và giữ khách hàng đang chọn để nhân viên chọn giờ khác. Kiểm tra duy nhất thực hiện ở database, không phụ thuộc vào trạng thái giao diện. Danh sách khách hàng tự làm mới mỗi 5 giây và có nút làm mới thủ công; khung giờ có nút làm mới riêng.
 
 Nếu mất kết nối hoặc hết thời gian chờ khi gửi thông tin/đặt phòng, kết quả có thể đã được lưu dù trình duyệt không nhận được phản hồi. Giao diện sẽ cảnh báo và yêu cầu kiểm tra trước khi thử lại, tránh gửi trùng.

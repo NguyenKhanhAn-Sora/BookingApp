@@ -50,15 +50,6 @@ export default function LeadFormPage() {
     }
   }
 
-  function resetForm() {
-    setName("");
-    setPhone("");
-    setPeriod("");
-    setErrors({});
-    setSubmitError("");
-    setSubmitted(false);
-  }
-
   return (
     <div className="lead-page">
       <header className="site-header lead-header">
@@ -84,7 +75,6 @@ export default function LeadFormPage() {
                 <span className="success-icon"><CheckCircle2 size={30} /></span>
                 <h2 id="form-title">Cảm ơn bạn, {name.trim()}!</h2>
                 <p>Chúng mình đã nhận được thông tin của bạn và sẽ liên hệ để xác nhận lịch hẹn.</p>
-                <button className="button-primary" type="button" onClick={resetForm}>Điền lại thông tin <ArrowRight size={17} /></button>
               </div>
             ) : (
               <>

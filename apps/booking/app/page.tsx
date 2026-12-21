@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, createBooking, errorMessage, getLeads, getSlots, isUncertainMutation, type Lead, type Period, type Slot } from "../../../shared/api";
 
 type Notice = { kind: "success" | "error"; message: string };
+type BookingConfirmation = { leadId: string; leadName: string; slotId: string; startTime: string; preferredPeriod: Period; slotPeriod: Period };
 
 const groups = [
   { id: "MORNING", name: "Buổi sáng", hours: "09:00 – 10:30", Icon: Sun, times: ["09:00", "09:30", "10:00"] },
@@ -23,7 +24,9 @@ export default function BookingPage() {
   const [selectedLead, setSelectedLead] = useState<string>("");
   const [selectedSlot, setSelectedSlot] = useState<string>("");
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null);
   const [saving, setSaving] = useState(false);
+  const confirmationDialog = useRef<HTMLDialogElement>(null);
   const savingRef = useRef(false);
   const leadRequest = useRef(0);
   const slotRequest = useRef(0);
@@ -83,11 +86,20 @@ export default function BookingPage() {
     };
   }, [refreshLeads, refreshSlots]);
 
-  async function book() {
+  async function book(confirmed?: BookingConfirmation) {
     if (!selectedLead || !selectedSlot || savingRef.current || leadsError || slotsError || leadsLoading || slotsLoading) return;
     const lead = leads?.find((item) => item.id === selectedLead);
     const slot = slots?.find((item) => item.id === selectedSlot && !item.booking);
     if (!lead || !slot) return;
+    const slotGroup = groups.find((group) => group.times.some((time) => time === slot.startTime));
+    if (!slotGroup) return;
+    const confirmedCurrentSelection = confirmed && confirmed.leadId === lead.id && confirmed.leadName === lead.name && confirmed.slotId === slot.id && confirmed.preferredPeriod === lead.preferredPeriod && confirmed.startTime === slot.startTime && confirmed.slotPeriod === slotGroup.id;
+    if (slotGroup.id !== lead.preferredPeriod && !confirmedCurrentSelection) {
+      setConfirmation({ leadId: lead.id, leadName: lead.name, slotId: slot.id, startTime: slot.startTime, preferredPeriod: lead.preferredPeriod, slotPeriod: slotGroup.id });
+      if (!confirmationDialog.current?.open) confirmationDialog.current?.showModal();
+      return;
+    }
+    confirmationDialog.current?.close();
     savingRef.current = true;
     setSaving(true);
     setNotice(null);
@@ -157,11 +169,11 @@ export default function BookingPage() {
               <div className="slot-legend"><span><i className="legend-available" /> Còn trống</span><span><i className="legend-booked" /> Đã đặt</span><span><i className="legend-selected" /> Đang chọn</span></div>
               <div className="slot-groups">
                 {slotsLoading ? <p className="panel-state" role="status">Đang tải khung giờ...</p> : slotsError ? <div className="panel-error" role="alert"><p>Không thể tải khung giờ. {slotsError}</p><button type="button" onClick={() => { void refreshSlots(); }}>Thử lại</button></div> : visibleSlots && groups.map(({ id, name, hours, Icon, times }) => (
-                  <div className="slot-group" key={id}><div className="slot-group-header"><span className="slot-group-icon"><Icon size={18} strokeWidth={1.6} /></span><span><strong>{name}</strong><small>{hours}</small></span><span className="group-line" /></div><div className="slot-grid">
+                  <div className="slot-group" key={id}><div className="slot-group-header"><span className="slot-group-icon"><Icon size={18} strokeWidth={1.6} /></span><span><strong>{name}</strong><small>{hours}</small></span>{selectedLeadData?.preferredPeriod === id && <span className="preferred-label">Buổi khách mong muốn</span>}<span className="group-line" /></div><div className="slot-grid">
                     {times.map((time) => {
                       const slot = visibleSlots.find((item) => item.startTime === time);
                       if (!slot) return null;
-                      return <button key={slot.id} type="button" className={`slot-button ${slot.booking ? "booked" : ""} ${selectedSlot === slot.id ? "slot-selected" : ""}`} disabled={!!slot.booking || saving} onClick={() => setSelectedSlot(slot.id)} aria-pressed={selectedSlot === slot.id}><strong>{slot.startTime}</strong><small>{slot.booking ? slot.booking.lead.name : "Còn trống"}</small></button>;
+                      return <button key={slot.id} type="button" className={`slot-button ${slot.booking ? "booked" : ""} ${selectedLeadData?.preferredPeriod === id ? "slot-preferred" : ""} ${selectedSlot === slot.id ? "slot-selected" : ""}`} disabled={!!slot.booking || saving} onClick={() => setSelectedSlot(slot.id)} aria-pressed={selectedSlot === slot.id}><strong>{slot.startTime}</strong><small>{slot.booking ? slot.booking.lead.name : "Còn trống"}</small></button>;
                     })}
                   </div></div>
                 ))}
@@ -169,6 +181,15 @@ export default function BookingPage() {
               <div className="booking-action"><div><small>CUỘC HẸN ĐANG CHỌN</small><strong>{selectedLeadData && selectedSlotData ? `${selectedLeadData.name} · ${selectedSlotData.startTime}` : "Chọn khách hàng và khung giờ"}</strong></div><button type="button" onClick={() => { void book(); }} disabled={!visibleLeads || !visibleSlots || leadsLoading || slotsLoading || !selectedLead || !selectedSlot || saving}>{saving ? "Đang đặt..." : "Đặt phòng"} <ArrowRight size={17} /></button></div>
             </section>
           </div>
+          <dialog ref={confirmationDialog} className="confirmation-dialog" aria-labelledby="confirmation-title" aria-describedby="confirmation-description" onClose={() => setConfirmation(null)} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); confirmationDialog.current?.close(); } }}>
+            <div className="confirmation-header"><span className="confirmation-icon"><CalendarCheck size={22} /></span><button type="button" className="confirmation-close" onClick={() => confirmationDialog.current?.close()} aria-label="Đóng" title="Đóng"><X size={18} /></button></div>
+            <p className="confirmation-kicker">XÁC NHẬN LỊCH HẸN</p>
+            <h2 id="confirmation-title">Khung giờ khác buổi mong muốn</h2>
+            <p id="confirmation-description"><strong>{confirmation?.leadName}</strong> mong muốn buổi {confirmation && periodNames[confirmation.preferredPeriod].toLowerCase()}, nhưng lịch đang chọn thuộc buổi {confirmation && periodNames[confirmation.slotPeriod].toLowerCase()}.</p>
+            <div className="confirmation-details"><span><small>BUỔI MONG MUỐN</small><strong>{confirmation && periodNames[confirmation.preferredPeriod]}</strong></span><ArrowRight size={17} aria-hidden="true" /><span><small>LỊCH ĐANG CHỌN</small><strong>{confirmation && `${periodNames[confirmation.slotPeriod]} · ${confirmation.startTime}`}</strong></span></div>
+            <p className="confirmation-note"><Info size={16} /> Vui lòng xác nhận bạn đã trao đổi với khách trước khi tiếp tục.</p>
+            <div className="confirmation-actions"><button type="button" className="confirmation-cancel" autoFocus onClick={() => confirmationDialog.current?.close()}>Chọn giờ khác</button><button type="button" className="confirmation-submit" onClick={() => { if (confirmation) void book(confirmation); }}>Xác nhận đặt lịch <ArrowRight size={16} /></button></div>
+          </dialog>
           {notice && <div className={`toast ${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}>{notice.kind === "success" ? <CheckCircle2 size={18} /> : <Info size={18} />}<span>{notice.message}</span><button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo"><X size={16} /></button></div>}
           <footer className="dashboard-footer"><span>© BOOKLY. MỘT CHÚT BÌNH YÊN MỖI NGÀY.</span><span>MADE WITH CARE <span className="orange-star">✳</span></span></footer>
         </main>
