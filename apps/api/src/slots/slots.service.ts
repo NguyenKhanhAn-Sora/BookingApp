@@ -11,7 +11,6 @@ export class SlotsService {
       select: {
         id: true,
         startTime: true,
-        period: true,
         booking: {
           select: { id: true, lead: { select: { id: true, name: true } } },
         },

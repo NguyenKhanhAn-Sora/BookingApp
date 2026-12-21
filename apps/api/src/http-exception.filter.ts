@@ -43,8 +43,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
           : 'Không tìm thấy dữ liệu hoặc đường dẫn yêu cầu.';
       error = 'Không tìm thấy';
     } else if (status === 409) {
+      const known = [
+        'Khung giờ này đã được đặt. Vui lòng chọn giờ khác.',
+        'Số điện thoại này đã được đặt lịch.',
+        'Số điện thoại này đã đăng ký và đang chờ đặt lịch.',
+      ];
       message =
-        detail === 'Khung giờ này đã được đặt. Vui lòng chọn giờ khác.'
+        typeof detail === 'string' && known.includes(detail)
           ? detail
           : 'Yêu cầu bị xung đột với dữ liệu hiện tại.';
       error = 'Xung đột';

@@ -2,7 +2,7 @@ import { ApiError, createBooking, createLead, errorMessage, getLeads, getSlots, 
 
 const fetchMock = jest.spyOn(globalThis, "fetch");
 const validLead = { id: "lead-1", name: "An", phone: "0901234567", preferredPeriod: "MORNING", createdAt: "2026-01-01" };
-const validSlot = { id: "slot-1", startTime: "09:30", period: "MORNING", booking: null };
+const validSlot = { id: "slot-1", startTime: "09:30", booking: null };
 
 afterEach(() => {
   fetchMock.mockReset();
@@ -56,6 +56,13 @@ it("reports network failures and uncertain server errors", async () => {
   const server = await createBooking("lead-1", "slot-1").catch((value: unknown) => value);
   expect(errorMessage(server)).toContain("Máy chủ");
   expect(isUncertainMutation(server)).toBe(true);
+});
+
+it("distinguishes an already booked phone number from a slot conflict", async () => {
+  fetchMock.mockResolvedValueOnce(Response.json({ message: "Số điện thoại này đã được đặt lịch." }, { status: 409 }));
+  const error = await createLead({ name: "An", phone: "0901234567", preferredPeriod: "MORNING" }).catch((value: unknown) => value);
+  expect(errorMessage(error)).toBe("Số điện thoại này đã được đặt lịch.");
+  expect(isUncertainMutation(error)).toBe(false);
 });
 
 it("reports missing records and malformed slot responses", async () => {

@@ -32,6 +32,12 @@ export class BookingsService {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (
           error.code === 'P2002' &&
+          (await this.prisma.booking.findUnique({ where: { leadId } }))
+        ) {
+          throw new ConflictException('Số điện thoại này đã được đặt lịch.');
+        }
+        if (
+          error.code === 'P2002' &&
           (await this.prisma.booking.findUnique({ where: { slotId } }))
         ) {
           throw new ConflictException(

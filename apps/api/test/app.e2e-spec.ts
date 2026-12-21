@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
@@ -8,13 +9,19 @@ import { PrismaService } from './../src/prisma.service';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
+  const prismaMock = {
+    lead: { create: jest.fn(), findUnique: jest.fn() },
+    slot: { findUnique: jest.fn() },
+    booking: { create: jest.fn(), findUnique: jest.fn() },
+  };
 
   beforeEach(async () => {
+    jest.resetAllMocks();
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
       .overrideProvider(PrismaService)
-      .useValue({})
+      .useValue(prismaMock)
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -79,6 +86,52 @@ describe('AppController (e2e)', () => {
         statusCode: 400,
         message: 'Dữ liệu gửi đi không hợp lệ. Vui lòng kiểm tra lại.',
         error: 'Dữ liệu không hợp lệ',
+      });
+  });
+
+  it.each([
+    [null, 'Số điện thoại này đã đăng ký và đang chờ đặt lịch.'],
+    [{ id: 'booking' }, 'Số điện thoại này đã được đặt lịch.'],
+  ])('reports an existing phone number', async (booking, message) => {
+    prismaMock.lead.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('duplicate', {
+        code: 'P2002',
+        clientVersion: '7.10.1',
+      }),
+    );
+    prismaMock.lead.findUnique.mockResolvedValue({ booking });
+    await request(app.getHttpServer())
+      .post('/leads')
+      .send({ name: 'An', phone: '+84901234567', preferredPeriod: 'MORNING' })
+      .expect(409)
+      .expect({ statusCode: 409, message, error: 'Xung đột' });
+    expect(prismaMock.lead.findUnique).toHaveBeenCalledWith({
+      where: { phone: '0901234567' },
+      select: { booking: { select: { id: true } } },
+    });
+  });
+
+  it('reports a lead that already has a booking', async () => {
+    prismaMock.lead.findUnique.mockResolvedValue({ id: 'lead' });
+    prismaMock.slot.findUnique.mockResolvedValue({ id: 'slot' });
+    prismaMock.booking.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('duplicate', {
+        code: 'P2002',
+        clientVersion: '7.10.1',
+      }),
+    );
+    prismaMock.booking.findUnique.mockResolvedValue({ id: 'booking' });
+    await request(app.getHttpServer())
+      .post('/bookings')
+      .send({
+        leadId: '00000000-0000-4000-8000-000000000001',
+        slotId: '00000000-0000-4000-8000-000000000002',
+      })
+      .expect(409)
+      .expect({
+        statusCode: 409,
+        message: 'Số điện thoại này đã được đặt lịch.',
+        error: 'Xung đột',
       });
   });
 

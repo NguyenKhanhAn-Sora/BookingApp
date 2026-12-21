@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { Period, PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -12,15 +12,15 @@ const prisma = new PrismaClient({
 });
 
 const slots = [
-  { startTime: '09:00', period: Period.MORNING },
-  { startTime: '09:30', period: Period.MORNING },
-  { startTime: '10:00', period: Period.MORNING },
-  { startTime: '14:00', period: Period.AFTERNOON },
-  { startTime: '14:30', period: Period.AFTERNOON },
-  { startTime: '15:00', period: Period.AFTERNOON },
-  { startTime: '19:00', period: Period.EVENING },
-  { startTime: '19:30', period: Period.EVENING },
-  { startTime: '20:00', period: Period.EVENING },
+  { startTime: '09:00' },
+  { startTime: '09:30' },
+  { startTime: '10:00' },
+  { startTime: '14:00' },
+  { startTime: '14:30' },
+  { startTime: '15:00' },
+  { startTime: '19:00' },
+  { startTime: '19:30' },
+  { startTime: '20:00' },
 ];
 
 async function seed() {
@@ -30,7 +30,7 @@ async function seed() {
         prisma.slot.upsert({
           where: { startTime: slot.startTime },
           create: slot,
-          update: { period: slot.period },
+          update: {},
         }),
       ),
     );

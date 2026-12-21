@@ -15,26 +15,23 @@ enum Period {
 model Lead {
   id              String    @id @default(uuid())
   name            String    @db.VarChar(100)
-  phone           String    @db.VarChar(20)
+  phone           String    @unique @db.VarChar(20)
   preferredPeriod Period
   createdAt       DateTime  @default(now()) @db.Timestamptz(3)
-  bookings        Booking[]
+  booking         Booking?
 }
 
 model Slot {
   id        String   @id @default(uuid())
   startTime String   @unique @db.VarChar(5)
-  period    Period
   booking   Booking?
 }
 
 model Booking {
   id        String   @id @default(uuid())
-  leadId    String
+  leadId    String   @unique
   slotId    String   @unique
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Restrict)
   slot      Slot     @relation(fields: [slotId], references: [id], onDelete: Restrict)
-
-  @@index([leadId])
 }

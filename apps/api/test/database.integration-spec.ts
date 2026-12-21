@@ -29,18 +29,18 @@ describe('booking database', () => {
     seedTestDatabase();
     const slots = await prisma.slot.findMany({
       orderBy: { startTime: 'asc' },
-      select: { startTime: true, period: true },
+      select: { startTime: true },
     });
     expect(slots).toEqual([
-      { startTime: '09:00', period: Period.MORNING },
-      { startTime: '09:30', period: Period.MORNING },
-      { startTime: '10:00', period: Period.MORNING },
-      { startTime: '14:00', period: Period.AFTERNOON },
-      { startTime: '14:30', period: Period.AFTERNOON },
-      { startTime: '15:00', period: Period.AFTERNOON },
-      { startTime: '19:00', period: Period.EVENING },
-      { startTime: '19:30', period: Period.EVENING },
-      { startTime: '20:00', period: Period.EVENING },
+      { startTime: '09:00' },
+      { startTime: '09:30' },
+      { startTime: '10:00' },
+      { startTime: '14:00' },
+      { startTime: '14:30' },
+      { startTime: '15:00' },
+      { startTime: '19:00' },
+      { startTime: '19:30' },
+      { startTime: '20:00' },
     ]);
   });
 
@@ -51,9 +51,13 @@ describe('booking database', () => {
     });
     expect(slot.booking).toBeNull();
 
-    for (const name of ['Test lead one', 'Test lead two']) {
+    for (const [index, name] of ['Test lead one', 'Test lead two'].entries()) {
       const lead = await prisma.lead.create({
-        data: { name, phone: '0900000000', preferredPeriod: Period.MORNING },
+        data: {
+          name,
+          phone: `090000000${index}`,
+          preferredPeriod: Period.MORNING,
+        },
       });
       leadIds.push(lead.id);
     }

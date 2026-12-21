@@ -54,7 +54,7 @@ export default function BookingPage() {
       const current = await getSlots();
       if (requestId !== slotRequest.current) return false;
       const hasAllSlots = current.length === 9 && new Set(current.map((slot) => slot.id)).size === 9 &&
-        groups.every((group) => group.times.every((time) => current.some((slot) => slot.startTime === time && slot.period === group.id)));
+        groups.every((group) => group.times.every((time) => current.some((slot) => slot.startTime === time)));
       if (!hasAllSlots) {
         setSlotsError("Danh sách khung giờ chưa đầy đủ hoặc không hợp lệ. Hãy kiểm tra migration và chạy lại seed.");
         return false;
@@ -75,7 +75,7 @@ export default function BookingPage() {
   useEffect(() => {
     void refreshLeads();
     void refreshSlots();
-    const timer = window.setInterval(() => { void refreshLeads(true); }, 15000);
+    const timer = window.setInterval(() => { void refreshLeads(true); }, 5000);
     return () => {
       window.clearInterval(timer);
       leadRequest.current += 1;
@@ -159,7 +159,7 @@ export default function BookingPage() {
                 {slotsLoading ? <p className="panel-state" role="status">Đang tải khung giờ...</p> : slotsError ? <div className="panel-error" role="alert"><p>Không thể tải khung giờ. {slotsError}</p><button type="button" onClick={() => { void refreshSlots(); }}>Thử lại</button></div> : visibleSlots && groups.map(({ id, name, hours, Icon, times }) => (
                   <div className="slot-group" key={id}><div className="slot-group-header"><span className="slot-group-icon"><Icon size={18} strokeWidth={1.6} /></span><span><strong>{name}</strong><small>{hours}</small></span><span className="group-line" /></div><div className="slot-grid">
                     {times.map((time) => {
-                      const slot = visibleSlots.find((item) => item.startTime === time && item.period === id);
+                      const slot = visibleSlots.find((item) => item.startTime === time);
                       if (!slot) return null;
                       return <button key={slot.id} type="button" className={`slot-button ${slot.booking ? "booked" : ""} ${selectedSlot === slot.id ? "slot-selected" : ""}`} disabled={!!slot.booking || saving} onClick={() => setSelectedSlot(slot.id)} aria-pressed={selectedSlot === slot.id}><strong>{slot.startTime}</strong><small>{slot.booking ? slot.booking.lead.name : "Còn trống"}</small></button>;
                     })}

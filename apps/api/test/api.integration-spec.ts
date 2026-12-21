@@ -18,7 +18,6 @@ type LeadResponse = {
 type SlotResponse = {
   id: string;
   startTime: string;
-  period: Period;
   booking: { id: string; lead: { id: string; name: string } } | null;
 };
 type BookingResponse = { id: string; leadId: string; slotId: string };
@@ -27,6 +26,7 @@ describe('booking API with PostgreSQL', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   const leadIds: string[] = [];
+  let phoneCounter = 0;
 
   beforeAll(async () => {
     seedTestDatabase();
@@ -50,9 +50,10 @@ describe('booking API with PostgreSQL', () => {
   });
 
   async function createLead(name: string) {
+    const phone = `090${String(phoneCounter++).padStart(7, '0')}`;
     const response = await request(app.getHttpServer())
       .post('/leads')
-      .send({ name, phone: '0901234567', preferredPeriod: 'MORNING' })
+      .send({ name, phone, preferredPeriod: 'MORNING' })
       .expect(201);
     const lead = response.body as LeadResponse;
     leadIds.push(lead.id);
@@ -64,7 +65,7 @@ describe('booking API with PostgreSQL', () => {
     expect(lead).toEqual({
       id: expect.any(String) as string,
       name: 'Test lead',
-      phone: '0901234567',
+      phone: '0900000000',
       preferredPeriod: 'MORNING',
       createdAt: expect.any(String) as string,
     });
@@ -112,6 +113,62 @@ describe('booking API with PostgreSQL', () => {
       .expect(404);
   });
 
+  it('rejects repeated phone registrations before and after booking', async () => {
+    const lead = await createLead('Test duplicate phone');
+    const body = {
+      name: lead.name,
+      phone: `+84${lead.phone.slice(1)}`,
+      preferredPeriod: 'MORNING',
+    };
+    await request(app.getHttpServer())
+      .post('/leads')
+      .send(body)
+      .expect(409)
+      .expect(({ body: response }: { body: { message: string } }) => {
+        expect(response.message).toBe(
+          'Số điện thoại này đã đăng ký và đang chờ đặt lịch.',
+        );
+      });
+    const slot = await prisma.slot.findUniqueOrThrow({
+      where: { startTime: '15:00' },
+    });
+    await request(app.getHttpServer())
+      .post('/bookings')
+      .send({ leadId: lead.id, slotId: slot.id })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post('/leads')
+      .send(body)
+      .expect(409)
+      .expect(({ body: response }: { body: { message: string } }) => {
+        expect(response.message).toBe('Số điện thoại này đã được đặt lịch.');
+      });
+  });
+
+  it('allows only one simultaneous booking for the same lead', async () => {
+    const lead = await createLead('Test duplicate booking');
+    const slots = await prisma.slot.findMany({
+      where: { startTime: { in: ['19:00', '19:30'] } },
+    });
+    expect(slots).toHaveLength(2);
+    const responses = await Promise.all(
+      slots.map((slot) =>
+        request(app.getHttpServer())
+          .post('/bookings')
+          .send({ leadId: lead.id, slotId: slot.id }),
+      ),
+    );
+    expect(responses.map((response) => response.status).sort()).toEqual([
+      201, 409,
+    ]);
+    expect(
+      responses.find((response) => response.status === 409)?.body,
+    ).toMatchObject({
+      message: 'Số điện thoại này đã được đặt lịch.',
+    });
+    expect(await prisma.booking.count({ where: { leadId: lead.id } })).toBe(1);
+  });
+
   it('confirms one simultaneous booking, reports the conflict and allows another slot', async () => {
     const first = await createLead('Test first');
     const second = await createLead('Test second');
@@ -120,6 +177,7 @@ describe('booking API with PostgreSQL', () => {
       .expect(200);
     const slots = slotsResponse.body as SlotResponse[];
     expect(slots).toHaveLength(9);
+    expect(slots.every((item) => !('period' in item))).toBe(true);
     const slot = slots.find((item) => item.startTime === '09:30');
     const alternative = slots.find((item) => item.startTime === '10:00');
     expect(slot?.booking).toBeNull();

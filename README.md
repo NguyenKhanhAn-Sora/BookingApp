@@ -29,7 +29,7 @@ npm run db:migrate -w @booking/api
 npm run db:seed -w @booking/api
 ```
 
-Seed có thể chạy lại: cập nhật buổi của các slot đã có, không xóa lead hay lịch đã đặt. Nếu thay đổi schema sau này, chạy `npm run prisma:generate -w @booking/api` để cập nhật Prisma Client.
+Seed có thể chạy lại: giữ nguyên các slot đã có, không xóa lead hay lịch đã đặt. Nếu thay đổi schema sau này, chạy `npm run prisma:generate -w @booking/api` để cập nhật Prisma Client.
 
 Sau đó chạy các lệnh sau trong ba terminal riêng:
 
@@ -51,12 +51,12 @@ Khi khởi động, API kiểm tra cấu hình và kết nối PostgreSQL; nếu
 
 ## API
 
-| Phương thức | Đường dẫn | Mô tả |
-| --- | --- | --- |
-| `POST` | `/leads` | Tạo lead, trả về lead đã lưu (`201`). |
-| `GET` | `/leads` | Danh sách lead, mới nhất trước. |
-| `GET` | `/slots` | Chín slot theo giờ, mỗi slot có `booking: null` hoặc thông tin booking và lead. |
-| `POST` | `/bookings` | Tạo booking (`201`), trả `404` nếu lead hoặc slot không tồn tại, `409` nếu slot đã được đặt. |
+| Phương thức | Đường dẫn   | Mô tả                                                                                  |
+| ----------- | ----------- | -------------------------------------------------------------------------------------- |
+| `POST`      | `/leads`    | Tạo lead (`201`), trả `409` nếu số điện thoại đã đăng ký.                              |
+| `GET`       | `/leads`    | Danh sách lead, mới nhất trước.                                                        |
+| `GET`       | `/slots`    | Chín slot theo giờ, mỗi slot có `booking: null` hoặc thông tin booking và lead.        |
+| `POST`      | `/bookings` | Tạo booking (`201`), trả `404` nếu lead hoặc slot không tồn tại, `409` nếu đã có lịch. |
 
 Ví dụ body tạo lead:
 
@@ -64,7 +64,7 @@ Ví dụ body tạo lead:
 { "name": "Nguyen An", "phone": "0901234567", "preferredPeriod": "MORNING" }
 ```
 
-`preferredPeriod` là `MORNING`, `AFTERNOON` hoặc `EVENING`. Tên bắt buộc, tối đa 100 ký tự; số điện thoại gồm 9–15 chữ số, có thể bắt đầu bằng `+`. Body tạo booking dùng UUID nhận từ các API trên:
+`preferredPeriod` là `MORNING`, `AFTERNOON` hoặc `EVENING`. Tên bắt buộc, tối đa 100 ký tự; số điện thoại gồm 9–15 chữ số, có thể bắt đầu bằng `+`. Số Việt Nam dạng `+84` hoặc `84` theo sau bởi 9 chữ số được chuẩn hóa sang dạng bắt đầu bằng `0`. Mỗi số điện thoại chỉ được đăng ký một lead; số đã có lịch sẽ nhận thông báo khi gửi lại. Body tạo booking dùng UUID nhận từ các API trên:
 
 ```json
 { "leadId": "<lead-uuid>", "slotId": "<slot-uuid>" }
@@ -76,14 +76,16 @@ Mỗi phần tử trong `GET /slots` có dạng:
 {
   "id": "<slot-uuid>",
   "startTime": "09:30",
-  "period": "MORNING",
-  "booking": { "id": "<booking-uuid>", "lead": { "id": "<lead-uuid>", "name": "Nguyen An" } }
+  "booking": {
+    "id": "<booking-uuid>",
+    "lead": { "id": "<lead-uuid>", "name": "Nguyen An" }
+  }
 }
 ```
 
 Với slot còn trống, `booking` là `null`.
 
-Body không hợp lệ hoặc chứa trường không hỗ trợ trả `400` và danh sách lỗi tiếng Việt. Khi booking bị `409`, giao diện tải lại slot và giữ khách hàng đang chọn để nhân viên chọn giờ khác. Kiểm tra duy nhất thực hiện ở database, không phụ thuộc vào trạng thái giao diện. Danh sách khách hàng tự làm mới mỗi 15 giây và có nút làm mới thủ công; khung giờ có nút làm mới riêng.
+Body không hợp lệ hoặc chứa trường không hỗ trợ trả `400` và danh sách lỗi tiếng Việt. Khi booking bị `409`, giao diện tải lại slot và giữ khách hàng đang chọn để nhân viên chọn giờ khác. Kiểm tra duy nhất thực hiện ở database, không phụ thuộc vào trạng thái giao diện. Danh sách khách hàng tự làm mới mỗi 5 giây và có nút làm mới thủ công; khung giờ có nút làm mới riêng.
 
 Nếu mất kết nối hoặc hết thời gian chờ khi gửi thông tin/đặt phòng, kết quả có thể đã được lưu dù trình duyệt không nhận được phản hồi. Giao diện sẽ cảnh báo và yêu cầu kiểm tra trước khi thử lại, tránh gửi trùng.
 
@@ -115,7 +117,7 @@ Test tạo 9 slot mẫu và ghi/xóa lead, booking thử nghiệm; không chạy
 
 ## Mô hình dữ liệu
 
-Bài tập có một phòng trong một ngày cố định nên database không lưu ngày hay phòng: mỗi `Slot` là một trong chín giờ bắt đầu, thời lượng mặc định 30 phút. `Lead` lưu thông tin khách và buổi mong muốn; `Booking` liên kết lead với slot. `Booking.slotId` có ràng buộc unique ở PostgreSQL, đảm bảo chỉ một lượt đặt được ghi cho mỗi slot kể cả khi gửi đồng thời. Một lead có thể có nhiều booking vì đề chưa yêu cầu giới hạn.
+Bài tập có một phòng trong một ngày cố định nên database không lưu ngày hay phòng: mỗi `Slot` là một trong chín giờ bắt đầu, thời lượng mặc định 30 phút. Giao diện nhóm slot theo giờ bắt đầu, không lưu buổi trong slot. `Lead` lưu thông tin khách và buổi mong muốn; `Booking` liên kết lead với slot. Ràng buộc unique trên số điện thoại, lead và slot đảm bảo mỗi số điện thoại chỉ có một lịch và mỗi slot chỉ được đặt một lần, kể cả khi gửi đồng thời.
 
 ## Phạm vi hiện tại
 

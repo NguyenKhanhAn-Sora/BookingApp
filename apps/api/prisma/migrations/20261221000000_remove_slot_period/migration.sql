@@ -1,0 +1,1 @@
+ALTER TABLE "Slot" DROP COLUMN "period";

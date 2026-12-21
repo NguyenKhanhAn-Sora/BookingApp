@@ -11,7 +11,6 @@ export type Lead = {
 export type Slot = {
   id: string;
   startTime: string;
-  period: Period;
   booking: { id: string; lead: { id: string; name: string } } | null;
 };
 
@@ -45,7 +44,7 @@ function isLead(value: unknown): value is Lead {
 }
 
 function isSlot(value: unknown): value is Slot {
-  if (!isRecord(value) || typeof value.id !== "string" || typeof value.startTime !== "string" || !isPeriod(value.period)) return false;
+  if (!isRecord(value) || typeof value.id !== "string" || typeof value.startTime !== "string") return false;
   if (value.booking === null) return true;
   return isRecord(value.booking) && typeof value.booking.id === "string" &&
     isRecord(value.booking.lead) && typeof value.booking.lead.id === "string" &&
@@ -146,7 +145,11 @@ export function errorMessage(error: unknown): string {
     if (error.details.includes("Khách hàng hoặc khung giờ không còn tồn tại.")) return "Khách hàng hoặc khung giờ không còn tồn tại. Vui lòng tải lại dữ liệu.";
     return "Không tìm thấy dữ liệu hoặc đường dẫn API. Vui lòng kiểm tra lại.";
   }
-  if (error.status === 409) return "Khung giờ này đã được đặt. Vui lòng chọn giờ khác.";
+  if (error.status === 409) {
+    if (error.details.includes("Số điện thoại này đã được đặt lịch.")) return "Số điện thoại này đã được đặt lịch.";
+    if (error.details.includes("Số điện thoại này đã đăng ký và đang chờ đặt lịch.")) return "Số điện thoại này đã đăng ký và đang chờ đặt lịch.";
+    return "Khung giờ này đã được đặt. Vui lòng chọn giờ khác.";
+  }
   if (error.status === 408) return "Yêu cầu đã hết thời gian chờ. Vui lòng kiểm tra kết nối.";
   if (error.status === 429) return "Có quá nhiều yêu cầu. Vui lòng đợi một chút rồi thử lại.";
   if (error.status && error.status >= 500) return "Máy chủ đang gặp lỗi.";
