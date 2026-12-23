@@ -6,6 +6,19 @@
 * npm run dev:booking
 * npm run dev:api
 
+## Swagger UI
+
+Khi backend đang chạy, mở http://localhost:3002/docs (thay cổng `3002` nếu đã đổi `PORT`). Trang này liệt kê toàn bộ API, request và response. Tài liệu JSON có tại http://localhost:3002/docs-json.
+
+Để demo:
+
+1. Mở `GET /health`, chọn **Try it out** → **Execute** để kiểm tra API.
+2. Mở `POST /leads`, chọn **Try it out**, nhập họ tên, số điện thoại mới và buổi (`MORNING`, `AFTERNOON` hoặc `EVENING`), rồi chọn **Execute**. Lưu `id` từ response làm `leadId`.
+3. Chạy `GET /slots` và sao chép `id` của một slot có `booking: null` làm `slotId`.
+4. Chạy `POST /bookings` với `leadId` và `slotId`. Chạy lại `GET /slots` để xem tên khách đã đặt. `GET /leads` hiển thị danh sách lead.
+
+**Lưu ý:** Try it out gửi request thật; các lệnh POST ghi vào database đang cấu hình. Hãy dùng database demo và số điện thoại mới, không dùng dữ liệu thật.
+
 - 1 số điện thoại chỉ được đặt 1 lần. không thể update. không thể đặt nhiều buổi.
 - không có tính năng đăng nhập
 - booking có thể đặt khác buổi với mong muốn của lead khi đã liên hệ xác nhận với họ.

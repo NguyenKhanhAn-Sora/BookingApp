@@ -36,6 +36,106 @@ describe('AppController (e2e)', () => {
       .expect({ status: 'ok' });
   });
 
+  it('serves Swagger UI and documents all API operations and schemas', async () => {
+    const ui = await request(app.getHttpServer()).get('/docs/').expect(200);
+    expect(ui.text).toContain('swagger-ui');
+
+    const response = await request(app.getHttpServer())
+      .get('/docs-json')
+      .expect(200);
+    const document = response.body as {
+      paths: Record<string, Record<string, unknown>>;
+      components: { schemas: Record<string, unknown> };
+    };
+    expect(Object.keys(document.paths).sort()).toEqual([
+      '/bookings',
+      '/health',
+      '/leads',
+      '/slots',
+    ]);
+    expect(Object.keys(document.paths['/leads']).sort()).toEqual([
+      'get',
+      'post',
+    ]);
+    expect(Object.keys(document.paths['/bookings'])).toEqual(['post']);
+    expect(document.paths['/health']).toHaveProperty('get');
+    expect(document.paths['/slots']).toHaveProperty('get');
+    expect(document.paths['/leads'].post).toMatchObject({
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/CreateLeadDto' },
+          },
+        },
+      },
+      responses: {
+        '201': {
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/LeadResponseDto' },
+            },
+          },
+        },
+        '400': expect.any(Object) as object,
+        '409': expect.any(Object) as object,
+        '500': expect.any(Object) as object,
+      },
+    });
+    expect(document.paths['/slots'].get).toMatchObject({
+      responses: {
+        '200': {
+          content: {
+            'application/json': {
+              schema: {
+                type: 'array',
+                items: { $ref: '#/components/schemas/SlotResponseDto' },
+              },
+            },
+          },
+        },
+      },
+    });
+    expect(document.components.schemas.CreateLeadDto).toMatchObject({
+      required: ['name', 'phone', 'preferredPeriod'],
+      properties: {
+        name: { type: 'string' },
+        phone: { type: 'string' },
+        preferredPeriod: {
+          allOf: [{ $ref: '#/components/schemas/Period' }],
+        },
+      },
+    });
+    expect(document.components.schemas.CreateBookingDto).toMatchObject({
+      required: ['leadId', 'slotId'],
+      properties: { leadId: { format: 'uuid' }, slotId: { format: 'uuid' } },
+    });
+    expect(document.components.schemas.SlotResponseDto).toMatchObject({
+      required: ['id', 'startTime', 'booking'],
+      properties: { booking: { nullable: true } },
+    });
+    expect(document.components.schemas.SlotResponseDto).not.toHaveProperty(
+      'properties.period',
+    );
+    expect(document.paths['/bookings'].post).toMatchObject({
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/CreateBookingDto' },
+          },
+        },
+      },
+      responses: {
+        '201': expect.any(Object) as object,
+        '400': expect.any(Object) as object,
+        '404': expect.any(Object) as object,
+        '409': expect.any(Object) as object,
+        '500': expect.any(Object) as object,
+      },
+    });
+  });
+
   it.each(['http://localhost:3000', 'http://localhost:3001'])(
     'allows the configured frontend origin %s',
     (origin) => {
